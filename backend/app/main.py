@@ -6,11 +6,14 @@ from typing import Literal
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, Field
+from .baseline import evaluate_against_baseline
+from .pipeline_registry import PIPELINES, BASELINE_COMPONENTS
 from fastapi.middleware.cors import CORSMiddleware
 from scipy.signal import butter, find_peaks, sosfiltfilt, welch
 
 SignalType = Literal["ECG", "EMG", "EEG", "RESP", "PPG", "EDA"]
-app = FastAPI(title="Biomedical Buddy API", version="0.1.0", description="Prototype API for multi-biosignal ingestion and feature extraction.")
+app = FastAPI(title="Biomedical Buddy API", version="0.3.0", description="Prototype API for multi-biosignal ingestion and feature extraction.")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -28,13 +31,48 @@ SIGNAL_INFO = {
     "EDA": {"name": "Electrodermal activity", "unit": "µS", "formats": ["csv", "txt"]},
 }
 
+class BaselineEvaluationRequest(BaseModel):
+    athlete_id: str = Field(min_length=1, max_length=120)
+    pipeline_id: str = Field(min_length=1, max_length=80)
+    metric_name: str = Field(min_length=1, max_length=120)
+    historical_values: list[float] = Field(min_length=3, max_length=10000)
+    current_value: float
+    unit: str | None = Field(default=None, max_length=32)
+    context: dict = Field(default_factory=dict)
+
+
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "biomedical-buddy-api", "version": "0.1.0"}
+    return {"status": "ok", "service": "biomedical-buddy-api", "version": "0.3.0"}
 
 @app.get("/api/v1/signals")
 def list_signals():
     return {"signals": [{"id": key, **value} for key, value in SIGNAL_INFO.items()]}
+
+
+@app.get("/api/v1/pipelines")
+def list_performance_pipelines():
+    return {"pipelines": PIPELINES, "baseline_components": BASELINE_COMPONENTS,
+            "notice": "Signal mappings indicate potential supporting inputs, not sufficient evidence to complete a pipeline."}
+
+
+@app.post("/api/v1/baselines/evaluate")
+def evaluate_individual_baseline(payload: BaselineEvaluationRequest):
+    known = {item["id"] for item in PIPELINES}
+    if payload.pipeline_id not in known:
+        raise HTTPException(status_code=422, detail="Unknown pipeline_id. Retrieve valid IDs from GET /api/v1/pipelines.")
+    try:
+        result = evaluate_against_baseline(payload.historical_values, payload.current_value)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "athlete_id": payload.athlete_id,
+        "pipeline_id": payload.pipeline_id,
+        "metric_name": payload.metric_name,
+        "unit": payload.unit,
+        "context": payload.context,
+        **result,
+    }
 
 
 def _load_signal(file_bytes: bytes, filename: str, channel: str | None = None) -> np.ndarray:
