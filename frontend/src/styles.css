@@ -18,3 +18,49 @@
 .pipeline-catalog-grid .device-extra b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#147d78;margin-bottom:5px}
 .pipeline-catalog-grid .device-extra span{font-size:13px;line-height:1.6;color:#526579}
 @media(max-width:760px){.pipeline-catalog-grid{grid-template-columns:1fr}}
+
+/* v0.4 — visual wearable and sensor ecosystem */
+.wearable-intro{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:22px 0 13px;padding:0 2px}
+.wearable-intro b{display:block;color:#28445a;font:700 15px Manrope,sans-serif}
+.wearable-intro span{display:block;color:#8293a1;font-size:11px;line-height:1.55;margin-top:4px}
+.wearable-intro>span{font-size:9px;letter-spacing:1.2px;font-weight:800;color:#43877f;background:#eaf4f2;padding:8px 10px;border-radius:20px;white-space:nowrap}
+.wearable-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+.wearable-card{padding:0;overflow:hidden;display:flex;flex-direction:column;border-color:#e5ebef;box-shadow:0 5px 20px #1a34450a}
+.wearable-card-head{display:flex;align-items:center;justify-content:space-between;padding:17px 18px 0}
+.wearable-modality{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.03em}
+.wearable-visual{margin:12px 17px 0;border-radius:13px;overflow:hidden;background:linear-gradient(140deg,#f6f9fa,#f0f5f6);position:relative}
+.wearable-visual svg{display:block;width:100%;height:150px}
+.wearable-visual>span{position:absolute;right:11px;bottom:9px;font-size:7px;letter-spacing:1.2px;color:#8b9aa5;font-weight:800}
+.wearable-card-body{padding:16px 18px 18px;display:flex;flex-direction:column;flex:1}
+.wearable-kicker{font-size:9px;font-weight:800;letter-spacing:1.3px;color:#3b8c82}
+.wearable-card-body h3{font:800 17px/1.35 Manrope,sans-serif;color:#263e52;margin:7px 0 4px}
+.wearable-form{font-size:12px;color:#6d8292;margin:0 0 12px;line-height:1.55}
+.wearable-spec{display:grid;grid-template-columns:118px 1fr;gap:10px;padding:10px 0;border-top:1px solid #edf1f3}
+.wearable-spec b{font-size:10px;color:#496276}
+.wearable-spec span{font-size:10px;line-height:1.6;color:#788b99}
+.wearable-caution{display:flex;gap:8px;align-items:flex-start;background:#f6f8f9;border-radius:8px;padding:10px;margin-top:9px;color:#7a8d98}
+.wearable-caution svg{flex:none;color:#4e988c;margin-top:1px}
+.wearable-caution span{font-size:10px;line-height:1.6}
+.wearable-action{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:#277e77;font-size:10px;font-weight:700;padding:13px 0 0;margin-top:auto;text-align:left}
+.wearable-action:hover{color:#155d59}
+@media(max-width:900px){.wearable-grid{grid-template-columns:1fr}}
+@media(max-width:520px){.wearable-intro{align-items:flex-start;flex-direction:column}.wearable-spec{grid-template-columns:100px 1fr}.wearable-card-body h3{font-size:15px}}
+
+/* v0.5 — individual wearable detail pages */
+.device-detail-hero{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.15fr);gap:22px;padding:22px;background:linear-gradient(125deg,#f1f7f6,#f7f9fb);border:1px solid #e1ecea;border-radius:16px;margin:18px 0}
+.device-detail-visual .wearable-visual{margin:0;min-height:180px;display:flex;align-items:center}
+.device-detail-visual .wearable-visual svg{height:210px}
+.device-detail-summary{display:flex;flex-direction:column;justify-content:center;padding:8px 8px 8px 0}
+.device-detail-summary h2{font:800 24px/1.3 Manrope,sans-serif;color:#203b50;margin:7px 0 9px}
+.device-detail-summary p{font-size:14px;line-height:1.75;color:#617789;margin:0}
+.device-detail-tags{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.device-detail-tags span{font-size:11px;color:#3c6d69;background:#e6f1ef;border:1px solid #d5e8e4;padding:7px 10px;border-radius:20px}
+.device-detail-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:5px}
+.device-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
+.device-detail-grid .detail-panel{min-width:0}
+.device-detail-grid .detail-panel p{font-size:13px;line-height:1.75}
+.device-next-row{display:flex;justify-content:space-between;gap:12px;margin:18px 0 8px}
+@media(max-width:850px){.device-detail-hero{grid-template-columns:1fr}.device-detail-summary{padding:0}.device-detail-grid{grid-template-columns:1fr}}
+.wearable-card-clickable{cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.wearable-card-clickable:hover{transform:translateY(-3px);border-color:#b9d9d3;box-shadow:0 12px 28px #173b4a12}
+.wearable-card-clickable:focus-visible{outline:3px solid #62b6a8;outline-offset:3px}
