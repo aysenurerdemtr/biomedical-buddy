@@ -1,3 +1,4 @@
+
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import ExperienceNavigation from './ExperienceNavigation';
@@ -20,24 +21,18 @@ const HomeExperience = forwardRef(function HomeExperience({ onEnterSection, onOp
 
   const jump = (id, smooth = !prefersReducedMotion()) => {
     const el = id === 'top' ? scroller.current?.querySelector('.bbx-hero') : refs.current[id];
-    // Sections are laid out directly inside the fixed scroller, so offsetTop is their scroll position.
     if (el && scroller.current) scroller.current.scrollTo({ top: el.offsetTop, behavior: smooth ? 'smooth' : 'auto' });
   };
 
-  // Browsers re-snap a scroll-snap container to its previous snap target after layout changes,
-  // which would undo a programmatic restore. Suspend snapping for a couple of frames around it.
   const withoutSnap = (fn) => {
     const el = scroller.current;
     if (!el) return;
     el.style.scrollSnapType = 'none';
     fn();
     const y = el.scrollTop;
-    // Re-apply the position once snapping is back on, so the snap target becomes this section.
     requestAnimationFrame(() => requestAnimationFrame(() => { el.style.scrollSnapType = ''; el.scrollTop = y; }));
   };
 
-  // Imperative hooks for the transition shell: exact scroll save/restore and the on-screen
-  // rectangle a workspace should expand from (or collapse back into).
   useImperativeHandle(apiRef, () => ({
     getScroll: () => scroller.current?.scrollTop ?? 0,
     setScroll: (y) => withoutSnap(() => { scroller.current.scrollTop = y; }),
@@ -50,7 +45,6 @@ const HomeExperience = forwardRef(function HomeExperience({ onEnterSection, onOp
     },
   }));
 
-  // Track the section in view: highlights navigation, reveals content, remembers context.
   useEffect(() => {
     const root = scroller.current;
     if (!root) return undefined;
@@ -66,7 +60,7 @@ const HomeExperience = forwardRef(function HomeExperience({ onEnterSection, onOp
     }, { root, threshold: [0.2, 0.5] });
     root.querySelectorAll('[data-section], .bbx-hero').forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="bbx-home" ref={scroller}>
@@ -79,11 +73,13 @@ const HomeExperience = forwardRef(function HomeExperience({ onEnterSection, onOp
           <div className="bbx-eyebrow"><span className="bbx-rule" />Digital biomedical laboratory</div>
           <h1 id="bbx-hero-title" className="bbx-hero-title">Biomedical<br /><em>Buddy</em></h1>
           <p className="bbx-hero-sub">Explore biomedical engineering through its disciplines: anatomy, electrophysiology, instrumentation, biomechanics and signal analysis. Choose an environment to enter its workspace.</p>
-          <ol className="bbx-hero-index">
+          <ul className="bbx-hero-index">
             {SECTIONS.map((s) => (
-              <li key={s.id}><button type="button" onClick={() => jump(s.id)}><span>{s.index}</span>{s.title}</button></li>
+              <li key={s.id}>
+                <button type="button" onClick={() => jump(s.id)}>{s.title}</button>
+              </li>
             ))}
-          </ol>
+          </ul>
         </div>
         <button type="button" className="bbx-scroll-cue" onClick={() => jump(SECTIONS[0].id)}><ArrowDown size={16} aria-hidden="true" />Scroll to explore</button>
       </section>
