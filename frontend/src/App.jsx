@@ -1,11 +1,13 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity, ArrowDownToLine, ArrowUpRight, Bell, Brain, Check, ChevronDown, CircleHelp,
   Clock3, Database, Download, FileHeart, FilePlus2, Fingerprint, HeartPulse, Home,
   Layers3, Menu, Monitor, MoreHorizontal, Plus, Radio, Search, Settings2, ShieldCheck,
-  Signal, SlidersHorizontal, Upload, Waves, Wind, X, Zap
+  ArrowLeft, Signal, SlidersHorizontal, Upload, Waves, Wind, X, Zap,
+  PersonStanding, LineChart, Cpu, Footprints, Lightbulb
 } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import './platform/shell.css';
 
 const DEFAULT_FS = { ECG:'250', EMG:'1000', EEG:'250', RESP:'25', PPG:'100', EDA:'16' };
 const SIGNALS = [
@@ -59,6 +61,17 @@ const nav = [
   { id:'performance', label:'Performance pipelines', icon:Layers3 },
 ];
 const NEUROBUDDY_URL = 'https://coach-production-0eb4e039.up.railway.app/#library';
+// Platform environments (frontend/src/platform), loaded on demand. The 3D anatomy is split further.
+const PlatformPages = lazy(() => import('./platform/PlatformPages.jsx'));
+const PLATFORM_NAV = [
+  { id:'anatomy', label:'Anatomy explorer', icon:PersonStanding, param:null },
+  { id:'analysis', label:'Analysis workspace', icon:LineChart, param:'EMG' },
+  { id:'lab-devices', label:'Biomedical devices', icon:Cpu, param:'emg' },
+  { id:'biomechanics', label:'Biomechanics', icon:Footprints, param:'knee' },
+  { id:'insights', label:'Insights & reports', icon:Lightbulb, param:null },
+];
+const PLATFORM_IDS = PLATFORM_NAV.map(n=>n.id);
+const platformDefault = (id)=>PLATFORM_NAV.find(n=>n.id===id)?.param ?? null;
 const PERFORMANCE_PIPELINES = [
   ['Physiological Analysis','HRV, resting heart rate, cardiovascular response, VO₂ max, lactate threshold, blood biomarkers and physiological stress.','ECG · PPG · Respiration · EDA'],
   ['Neural and Cognitive Analysis','EEG processing, brainwave activity, attention, concentration, reaction time and neurofeedback research.','Neurobuddy / EEG'],
@@ -76,21 +89,35 @@ const waveData = Array.from({length:120},(_,i)=>({t:i, value:Math.sin(i*.22)*.42
 
 function Logo(){return <div className="brand"><div className="brand-mark"><Activity size={21}/></div><div><b>Biomedical Buddy</b><span>BIOSIGNAL INTELLIGENCE</span></div></div>}
 function StatCard({icon:Icon,label,value,sub,tone}){return <div className="stat-card"><div className={`stat-icon ${tone}`}><Icon size={18}/></div><div className="stat-label">{label}</div><div className="stat-value">{value}</div><div className="stat-sub">{sub}</div></div>}
-function App(){
-  const [page,setPage]=useState('overview'); const [activeSignal,setActiveSignal]=useState('ECG'); const [selectedDevice,setSelectedDevice]=useState('ECG');
+const PAGE_IDS=['overview','signals','datasets','devices','device-detail','reports','performance',...PLATFORM_IDS];
+const signalFromRoute=(route,page)=>route&&route.page===page&&SIGNALS.some(s=>s.id===route.param&&s.id!=='EEG')?route.param:null;
+// route / onRouteChange / onExitToHome are supplied by the full-screen experience shell (frontend/src/experience).
+// Without them the workspace behaves exactly as before.
+function App({route=null,onRouteChange,onExitToHome}={}){
+  const initialPage=route&&PAGE_IDS.includes(route.page)?route.page:'overview';
+  const initialSignal=signalFromRoute(route,'signals')||'ECG';
+  const [page,setPage]=useState(initialPage); const [activeSignal,setActiveSignal]=useState(initialSignal); const [selectedDevice,setSelectedDevice]=useState(signalFromRoute(route,'device-detail')||'ECG'); const [platformParam,setPlatformParam]=useState(route&&PLATFORM_IDS.includes(route.page)?(route.param||platformDefault(route.page)):null);
   const [search,setSearch]=useState(''); const [file,setFile]=useState(null); const [uploading,setUploading]=useState(false);
-  const [notice,setNotice]=useState(''); const [mobileNav,setMobileNav]=useState(false); const [sampleRate,setSampleRate]=useState('250'); const [analysisResult,setAnalysisResult]=useState(null);
+  const [notice,setNotice]=useState(''); const [mobileNav,setMobileNav]=useState(false); const [sampleRate,setSampleRate]=useState(DEFAULT_FS[initialSignal]||'250'); const [analysisResult,setAnalysisResult]=useState(null);
   const [datasets,setDatasets]=useState([{name:'resting_ecg_session_01.csv',type:'ECG',date:'Today, 10:42',size:'184 KB',status:'Demo data'},{name:'forearm_emg_trial.csv',type:'EMG',date:'Yesterday, 15:18',size:'326 KB',status:'Demo data'},{name:'eyes_open_eeg.edf',type:'EEG',date:'Dec 03, 09:25',size:'2.4 MB',status:'Demo data'}]);
+  // Follow browser Back/Forward and deep links coming from the experience shell.
+  useEffect(()=>{if(!route||!PAGE_IDS.includes(route.page))return; setPage(route.page); const sig=signalFromRoute(route,'signals'); if(sig){setActiveSignal(sig);setSampleRate(DEFAULT_FS[sig]||'250');} const dev=signalFromRoute(route,'device-detail'); if(dev)setSelectedDevice(dev); if(PLATFORM_IDS.includes(route.page))setPlatformParam(route.param||platformDefault(route.page));},[route]);
+  // Report in-workspace navigation so the address bar and Back button stay in sync.
+  useEffect(()=>{onRouteChange?.(page,page==='signals'?activeSignal:page==='device-detail'?selectedDevice:PLATFORM_IDS.includes(page)?platformParam:undefined);},[page,activeSignal,selectedDevice,platformParam]);
   const inputRef=useRef(null); const selected=SIGNALS.find(s=>s.id===activeSignal)||SIGNALS[0];
   const filtered=useMemo(()=>datasets.filter(d=>(d.name+' '+d.type).toLowerCase().includes(search.toLowerCase())),[datasets,search]);
   const notify=(msg)=>{setNotice(msg);setTimeout(()=>setNotice(''),3200)}; const selectSignal=(id)=>{if(id==='EEG'){window.open(NEUROBUDDY_URL,'_blank','noopener,noreferrer');return;}setActiveSignal(id);setSampleRate(DEFAULT_FS[id]||'250')};
   const handleUpload=async()=>{if(!file){inputRef.current?.click();return;} setUploading(true); try { const form=new FormData(); form.append('signal_type',activeSignal); form.append('sampling_rate_hz',sampleRate); form.append('file',file); const base=import.meta.env.VITE_API_BASE_URL||'http://localhost:8000'; const response=await fetch(`${base}/api/v1/analyze`,{method:'POST',body:form}); const payload=await response.json(); if(!response.ok) throw new Error(payload.detail||'Signal analysis failed.'); setAnalysisResult(payload.analysis); setDatasets(prev=>[{name:file.name,type:activeSignal,date:'Just now',size:`${Math.max(1,Math.round(file.size/1024))} KB`,status:'Analyzed' },...prev]); setFile(null); notify(`${activeSignal} recording processed successfully.`); } catch(error) { notify(error.message==='Failed to fetch'?'Cannot reach the analysis API. Start the FastAPI backend on port 8000.':error.message); } finally {setUploading(false);} };
   const loadDemo=()=>{setDatasets(prev=>[{name:`demo_${activeSignal.toLowerCase()}_recording.csv`,type:activeSignal,date:'Just now',size:'92 KB',status:'Demo data'},...prev]);notify(`${activeSignal} demo recording added to the library.`);setPage('datasets');};
   const PageIcon=selected.icon; const deviceSignal=SIGNALS.find(s=>s.id===selectedDevice)||SIGNALS[0]; const DeviceIcon=deviceSignal.icon; const deviceGuide=DEVICE_GUIDES[selectedDevice]; const openDevice=(id)=>{setSelectedDevice(id);setPage('device-detail');setMobileNav(false)};
+  const openPlatform=(id,param)=>{setPlatformParam(param===undefined?platformDefault(id):param);setPage(id);setMobileNav(false);window.scrollTo(0,0)};
+  const navigateFromPlatform=(id,param)=>{if(PLATFORM_IDS.includes(id))openPlatform(id,param);else if(PAGE_IDS.includes(id)){setPage(id);window.scrollTo(0,0)}};
   return <div className="app-shell">
     <aside className={`sidebar ${mobileNav?'open':''}`}>
       <Logo/><div className="workspace-switch"><div className="workspace-avatar">R</div><div><b>Research workspace</b><span>Personal project</span></div><ChevronDown size={15}/></div>
-      <div className="nav-label">WORKSPACE</div>
+      <div className="nav-label">PLATFORM</div>
+      {PLATFORM_NAV.map(n=><button key={n.id} className={`nav-item ${page===n.id?'active':''}`} onClick={()=>openPlatform(n.id)}><n.icon size={18}/><span>{n.label}</span></button>)}
+      <div className="nav-label nav-label-gap">WORKSPACE</div>
       {nav.map(n=><button key={n.id} className={`nav-item ${page===n.id?'active':''}`} onClick={()=>{setPage(n.id);setMobileNav(false)}}><n.icon size={18}/><span>{n.label}</span>{n.id==='datasets'&&<small>{datasets.length}</small>}</button>)}
       <div className="nav-label signal-label">BIOSIGNAL MODULES <button title="All signal modules"><Plus size={14}/></button></div>
       {SIGNALS.map(s=><button key={s.id} className={`signal-nav ${activeSignal===s.id&&page==='signals'?'selected':''}`} onClick={()=>{if(s.id==='EEG'){window.open(NEUROBUDDY_URL,'_blank','noopener,noreferrer');setMobileNav(false);return;}selectSignal(s.id);setPage('signals');setMobileNav(false)}}><span className="signal-dot" style={{background:s.color}}/><span>{s.name}</span><small>{s.id==='RESP'?'':s.id}</small></button>)}
@@ -98,11 +125,13 @@ function App(){
     </aside>
     {mobileNav&&<div className="mobile-scrim" onClick={()=>setMobileNav(false)} />}
     <main className="main-area">
-      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileNav(!mobileNav)}><Menu size={20}/></button><div className="breadcrumbs">Workspace <span>/</span> <b>{nav.find(n=>n.id===page)?.label||'Signal workspace'}</b></div><div className="top-actions"><div className="env-pill"><span/> Prototype environment</div><button className="icon-btn" onClick={()=>notify('You are all caught up.')}><Bell size={18}/></button><div className="top-avatar">AE</div></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileNav(!mobileNav)}><Menu size={20}/></button>{onExitToHome&&<button className="experience-back" onClick={onExitToHome} aria-label="Back to the Biomedical Buddy experience"><ArrowLeft size={16}/><span>Experience</span></button>}<div className="breadcrumbs">Workspace <span>/</span> <b>{nav.find(n=>n.id===page)?.label||PLATFORM_NAV.find(n=>n.id===page)?.label||'Signal workspace'}</b></div><div className="top-actions"><div className="env-pill"><span/> Prototype environment</div><button className="icon-btn" onClick={()=>notify('You are all caught up.')}><Bell size={18}/></button><div className="top-avatar">AE</div></div></header>
       <div className="content-wrap">
+        {PLATFORM_IDS.includes(page)&&<Suspense fallback={<div className="platform-loading" role="status">Loading the {PLATFORM_NAV.find(n=>n.id===page)?.label.toLowerCase()}…</div>}><PlatformPages page={page} param={platformParam} onParam={setPlatformParam} onNavigate={navigateFromPlatform}/></Suspense>}
         {page==='overview'&&<>
           <div className="welcome-row"><div><div className="eyebrow">SATURDAY, DECEMBER 5, 2026</div><h1>Good to see you, Ayşenur <span>✦</span></h1><p className="page-subtitle">Your multi-biosignal research workspace is ready.</p></div><button className="primary-btn" onClick={()=>{setPage('signals');setActiveSignal('ECG')}}><Plus size={17}/> New analysis</button></div>
           <div className="hero-panel"><div className="hero-copy"><div className="hero-tag"><Zap size={13}/> MULTI-BIOSIGNAL WORKSPACE</div><h2>One place for every<br/><em>biomedical signal.</em></h2><p>Organize recordings, explore waveforms and build a clearer picture of physiological data — all in one workspace.</p><div className="hero-actions"><button className="hero-btn" onClick={()=>setPage('signals')}>Explore signal modules <ArrowUpRight size={16}/></button><button className="text-btn" onClick={()=>setPage('datasets')}>View dataset library</button></div></div><div className="hero-visual"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit-core"><Activity size={36}/></div>{SIGNALS.map((s,i)=>{const Icon=s.icon;return <div className={`orbit-node node-${i}`} style={{'--node-color':s.color}} key={s.id}><Icon size={17}/></div>})}<div className="orbit-caption">6 SIGNAL TYPES</div></div></div>
+          <div className="platform-strip" aria-label="Platform environments">{PLATFORM_NAV.map(n=><button key={n.id} className="platform-card" onClick={()=>openPlatform(n.id)}><n.icon size={18}/><b>{n.label}</b><ArrowUpRight size={14}/></button>)}</div>
           <div className="section-heading"><div><h3>Workspace at a glance</h3><p>Overview of your current research assets</p></div><button className="subtle-btn" onClick={()=>setPage('datasets')}>View library <ArrowUpRight size={14}/></button></div>
           <div className="stats-grid"><StatCard icon={Database} label="Total datasets" value={datasets.length.toString().padStart(2,'0')} sub="Across your workspace" tone="blue"/><StatCard icon={Activity} label="Signal modules" value="06" sub="Available in this prototype" tone="violet"/><StatCard icon={Radio} label="Device connections" value="00" sub="No live device connected" tone="green"/><StatCard icon={FileHeart} label="Reports generated" value="00" sub="Analysis pipeline not connected" tone="amber"/></div>
           <div className="lower-grid"><div className="panel signal-panel"><div className="panel-heading"><div><h3>Explore signal modules</h3><p>Select a signal to open its workspace</p></div><span className="tiny-count">06 MODULES</span></div><div className="module-grid">{SIGNALS.map(s=>{const Icon=s.icon;return <button className="module-card" key={s.id} onClick={()=>{if(s.id==='EEG'){window.open(NEUROBUDDY_URL,'_blank','noopener,noreferrer');return;}setActiveSignal(s.id);setPage('signals')}}><div className="module-top"><div className="module-icon" style={{color:s.color,background:`${s.color}18`}}><Icon size={19}/></div><ArrowUpRight size={15}/></div><b>{s.name}</b><span>{s.full}</span><small>{s.detail}</small></button>})}</div></div><div className="panel recent-panel"><div className="panel-heading"><div><h3>Recent datasets</h3><p>Latest items in your library</p></div><button className="dots-btn" onClick={()=>setPage('datasets')}><MoreHorizontal size={18}/></button></div><div className="recent-list">{datasets.slice(0,4).map((d,i)=>{const s=SIGNALS.find(x=>x.id===d.type)||SIGNALS[0];const Icon=s.icon;return <div className="recent-item" key={d.name+i}><div className="file-icon" style={{color:s.color,background:`${s.color}18`}}><Icon size={17}/></div><div className="recent-info"><b>{d.name}</b><span>{d.type} · {d.date}</span></div><span className="file-size">{d.size}</span></div>})}</div><button className="full-link" onClick={()=>setPage('datasets')}>Open dataset library <ArrowUpRight size={14}/></button></div></div>
@@ -145,7 +174,7 @@ function App(){
           <div className="info-banner"><ShieldCheck size={17}/><div><b>Integration status: concept / not connected</b><span>This profile describes a device category, not a confirmed commercial integration. A specific manufacturer and model must be selected and tested before enabling live acquisition.</span></div></div>
           <div className="device-next-row"><button className="outline-btn" onClick={()=>{const i=SIGNALS.findIndex(s=>s.id===selectedDevice);openDevice(SIGNALS[(i+5)%6].id)}}>← Previous device</button><button className="primary-btn" onClick={()=>{const i=SIGNALS.findIndex(s=>s.id===selectedDevice);openDevice(SIGNALS[(i+1)%6].id)}}>Next device →</button></div>
         </>}
-        {page==='reports'&&<><div className="page-title-row"><div><div className="eyebrow">RESULTS & EXPORTS</div><h1>Reports</h1><p className="page-subtitle">Review analysis summaries and export research-ready outputs.</p></div></div><div className="empty-report panel"><div className="empty-illustration"><FileHeart size={30}/></div><h2>Your reports will appear here</h2><p>Once the processing backend is connected, you will be able to create signal summaries, feature tables and session comparisons.</p><button className="primary-btn" onClick={()=>setPage('signals')}>Start with a recording <ArrowUpRight size={15}/></button></div></>}
+        {page==='reports'&&<><div className="page-title-row"><div><div className="eyebrow">RESULTS & EXPORTS</div><h1>Reports</h1><p className="page-subtitle">Review analysis summaries and export research-ready outputs.</p></div></div><div className="empty-report panel"><div className="empty-illustration"><FileHeart size={30}/></div><h2>Your reports will appear here</h2><p>Once the processing backend is connected, you will be able to create signal summaries, feature tables and session comparisons.</p><button className="primary-btn" onClick={()=>setPage('signals')}>Start with a recording <ArrowUpRight size={15}/></button><button className="outline-btn" onClick={()=>openPlatform('insights')}>Open the session report <ArrowUpRight size={15}/></button></div></>}
       </div>
       <footer className="app-footer"><span>Biomedical Buddy <b>v0.4 research prototype</b></span><span>Research and engineering workspace · Not for clinical diagnosis</span></footer>
     </main>
