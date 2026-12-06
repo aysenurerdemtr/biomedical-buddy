@@ -1,0 +1,80 @@
+.athletes-video-section {
+  width: 100%;
+  padding: 80px 24px;
+  background: #071311;
+  color: #fff;
+  box-sizing: border-box;
+}
+
+.athletes-video-content {
+  max-width: 1100px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.athletes-video-label {
+  color: #55d6bd;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.athletes-video-content h2 {
+  margin: 18px 0;
+  font-size: clamp(32px, 5vw, 52px);
+}
+
+.athletes-video-content h2 span,
+.athletes-video-technologies strong {
+  color: #55d6bd;
+}
+
+.athletes-video-content p {
+  max-width: 650px;
+  margin: 0 auto 36px;
+  color: #aabbb7;
+  line-height: 1.7;
+}
+
+.athletes-video-frame {
+  overflow: hidden;
+  border: 1px solid rgba(85, 214, 189, .3);
+  border-radius: 18px;
+  background: #000;
+}
+
+.athletes-video-frame video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+}
+
+.athletes-video-technologies {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  max-width: 700px;
+  margin: 32px auto 0;
+}
+
+.athletes-video-technologies div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.athletes-video-technologies strong {
+  font-size: 22px;
+}
+
+.athletes-video-technologies span {
+  color: #aabbb7;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .athletes-video-section {
+    padding: 55px 16px;
+  }
+}

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import './platform/shell.css';
+import AthletesVideo from './components/AthletesVideo.jsx';
 
 const DEFAULT_FS = { ECG:'250', EMG:'1000', EEG:'250', RESP:'25', PPG:'100', EDA:'16' };
 const SIGNALS = [
@@ -131,6 +132,7 @@ function App({route=null,onRouteChange,onExitToHome}={}){
         {page==='overview'&&<>
           <div className="welcome-row"><div><div className="eyebrow">SATURDAY, DECEMBER 5, 2026</div><h1>Good to see you, Ayşenur <span>✦</span></h1><p className="page-subtitle">Your multi-biosignal research workspace is ready.</p></div><button className="primary-btn" onClick={()=>{setPage('signals');setActiveSignal('ECG')}}><Plus size={17}/> New analysis</button></div>
           <div className="hero-panel"><div className="hero-copy"><div className="hero-tag"><Zap size={13}/> MULTI-BIOSIGNAL WORKSPACE</div><h2>One place for every<br/><em>biomedical signal.</em></h2><p>Organize recordings, explore waveforms and build a clearer picture of physiological data — all in one workspace.</p><div className="hero-actions"><button className="hero-btn" onClick={()=>setPage('signals')}>Explore signal modules <ArrowUpRight size={16}/></button><button className="text-btn" onClick={()=>setPage('datasets')}>View dataset library</button></div></div><div className="hero-visual"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit-core"><Activity size={36}/></div>{SIGNALS.map((s,i)=>{const Icon=s.icon;return <div className={`orbit-node node-${i}`} style={{'--node-color':s.color}} key={s.id}><Icon size={17}/></div>})}<div className="orbit-caption">6 SIGNAL TYPES</div></div></div>
+          <AthletesVideo />
           <div className="platform-strip" aria-label="Platform environments">{PLATFORM_NAV.map(n=><button key={n.id} className="platform-card" onClick={()=>openPlatform(n.id)}><n.icon size={18}/><b>{n.label}</b><ArrowUpRight size={14}/></button>)}</div>
           <div className="section-heading"><div><h3>Workspace at a glance</h3><p>Overview of your current research assets</p></div><button className="subtle-btn" onClick={()=>setPage('datasets')}>View library <ArrowUpRight size={14}/></button></div>
           <div className="stats-grid"><StatCard icon={Database} label="Total datasets" value={datasets.length.toString().padStart(2,'0')} sub="Across your workspace" tone="blue"/><StatCard icon={Activity} label="Signal modules" value="06" sub="Available in this prototype" tone="violet"/><StatCard icon={Radio} label="Device connections" value="00" sub="No live device connected" tone="green"/><StatCard icon={FileHeart} label="Reports generated" value="00" sub="Analysis pipeline not connected" tone="amber"/></div>
