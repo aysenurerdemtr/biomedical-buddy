@@ -1,0 +1,11 @@
+/* Small additions to the workspace shell (App.jsx) for the platform environments. */
+.nav-label-gap { margin-top: 18px; }
+.platform-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 0 0 22px; }
+.platform-card { display: flex; align-items: center; gap: 9px; border: 1px solid #dfe8ee; background: linear-gradient(180deg, #fff, #f6fafb); border-radius: 11px; padding: 12px 13px; color: #1c2938; text-align: left; font-size: 13px; }
+.platform-card svg:first-child { color: #247f7b; flex: none; }
+.platform-card b { flex: 1; font-weight: 700; }
+.platform-card svg:last-child { color: #8aa0b2; }
+.platform-card:hover { border-color: #9fd6d0; box-shadow: 0 4px 14px #247f7b14; }
+.platform-loading { padding: 60px 20px; text-align: center; color: #6a7b8c; font-size: 14px; }
+@media (max-width: 1100px) { .platform-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .platform-strip { grid-template-columns: minmax(0, 1fr); } }
